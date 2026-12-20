@@ -1,0 +1,71 @@
+@page
+@model LibDemsVoting.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Users";
+}
+<h1 class="h3 mb-3">Backend users</h1>
+<p class="text-muted">Any user can create and manage selections, and can be appointed returning officer. Administrators can also manage users and settings.</p>
+
+<table class="table align-middle">
+    <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model.Users)
+        {
+            <tr>
+                <td>@u.DisplayName</td>
+                <td>@u.Email</td>
+                <td>
+                    @(u.IsAdmin ? "Administrator" : "User")
+                    @if (Model.ReturningOfficerIds.Contains(u.Id))
+                    {
+                        <span class="badge text-bg-warning">Returning officer</span>
+                    }
+                </td>
+                <td class="text-end">
+                    <form method="post" asp-page-handler="ResetPassword" asp-route-id="@u.Id" class="d-inline-flex gap-1">
+                        <input type="password" name="newPassword" class="form-control form-control-sm" placeholder="New password" autocomplete="new-password" style="width:11rem" />
+                        <button class="btn btn-sm btn-outline-secondary">Reset</button>
+                    </form>
+                    <form method="post" asp-page-handler="ToggleAdmin" asp-route-id="@u.Id" class="d-inline">
+                        <button class="btn btn-sm btn-outline-secondary">@(u.IsAdmin ? "Remove admin" : "Make admin")</button>
+                    </form>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@u.Id" class="d-inline"
+                          data-confirm="Delete @u.DisplayName?">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="card mt-4" style="max-width:36rem">
+    <div class="card-body">
+        <h2 class="h5">Add user</h2>
+        <form method="post" asp-page-handler="Add">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-2">
+                <label asp-for="Input.DisplayName" class="form-label"></label>
+                <input asp-for="Input.DisplayName" class="form-control" />
+                <span asp-validation-for="Input.DisplayName" class="text-danger"></span>
+            </div>
+            <div class="mb-2">
+                <label asp-for="Input.Email" class="form-label"></label>
+                <input asp-for="Input.Email" class="form-control" />
+                <span asp-validation-for="Input.Email" class="text-danger"></span>
+            </div>
+            <div class="mb-2">
+                <label asp-for="Input.Password" class="form-label">Initial password</label>
+                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Input.Password" class="text-danger"></span>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Input.IsAdmin" class="form-check-input" />
+                <label asp-for="Input.IsAdmin" class="form-check-label"></label>
+            </div>
+            <button class="btn btn-ld">Add user</button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,60 @@
+@page "{id:int}"
+@model LibDemsVoting.Pages.Selections.TrackingModel
+@{
+    ViewData["Title"] = "Email status - " + Model.Selection.Name;
+    var all = Model.AllVoters;
+    var sent = all.Count(v => v.EmailSentAtUtc != null);
+    var opened = all.Count(TrackingModel.IsOpened);
+    var filters = new[] { ("all", "All"), ("opened", "Opened"), ("unopened", "Sent, not opened"), ("unsent", "Not sent"), ("failed", "Failed") };
+}
+<partial name="_SelectionNav" model='(Model.Selection, "Tracking", Model.IsReturningOfficer)' />
+
+<div class="row g-3 mb-4 text-center">
+    <div class="col"><div class="card card-body"><div class="stat">@all.Count</div><div class="small text-muted">voters</div></div></div>
+    <div class="col"><div class="card card-body"><div class="stat">@sent</div><div class="small text-muted">emailed</div></div></div>
+    <div class="col"><div class="card card-body"><div class="stat">@opened</div><div class="small text-muted">opened</div></div></div>
+    <div class="col"><div class="card card-body"><div class="stat">@(sent - opened)</div><div class="small text-muted">not opened</div></div></div>
+    <div class="col"><div class="card card-body"><div class="stat">@all.Count(v => v.HasVoted)</div><div class="small text-muted">voted</div></div></div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    @foreach (var (key, label) in filters)
+    {
+        <a asp-route-id="@Model.Selection.Id" asp-route-filter="@key"
+           class="btn btn-sm @(Model.Filter == key ? "btn-dark" : "btn-outline-secondary")">@label</a>
+    }
+</div>
+
+<p class="small text-muted">
+    "Email opened" is recorded when the email's images load; many mail apps block images, so following the voting link also counts as opened.
+</p>
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr><th>Name</th><th>Email</th><th>Sent</th><th>Email opened</th><th>Link followed</th><th>Voted</th><th></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var v in Model.Voters)
+        {
+            <tr class="@(TrackingModel.IsOpened(v) ? "" : v.EmailSentAtUtc != null ? "table-warning" : "")">
+                <td>@v.Name</td>
+                <td>@v.Email</td>
+                <td>
+                    @Time.Format(v.EmailSentAtUtc)
+                    @if (v.EmailError != null) { <div class="text-danger small">Failed: @v.EmailError</div> }
+                </td>
+                <td>@Time.Format(v.EmailOpenedAtUtc)</td>
+                <td>@Time.Format(v.LinkOpenedAtUtc)</td>
+                <td>@(v.HasVoted ? "Yes" : "")</td>
+                <td class="text-end">
+                    @if (!v.HasVoted && !Model.Selection.IsClosed)
+                    {
+                        <form method="post" asp-page-handler="Resend" asp-route-id="@Model.Selection.Id" asp-route-voterId="@v.Id" asp-route-filter="@Model.Filter">
+                            <button class="btn btn-sm btn-outline-secondary">@(v.EmailSentAtUtc == null ? "Send" : "Resend")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

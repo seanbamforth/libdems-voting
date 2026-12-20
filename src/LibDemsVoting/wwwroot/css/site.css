@@ -1,0 +1,86 @@
+:root {
+  --ld-orange: #faa61a;
+  --ld-dark: #1a2a40;
+}
+
+html {
+  font-size: 15px;
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.navbar.ld-nav {
+  background: var(--ld-dark);
+  border-bottom: 4px solid var(--ld-orange);
+}
+
+.ld-nav .navbar-brand, .ld-nav .nav-link {
+  color: #fff;
+}
+
+.ld-nav .nav-link:hover {
+  color: var(--ld-orange);
+}
+
+.btn-ld {
+  background: var(--ld-orange);
+  border-color: var(--ld-orange);
+  color: var(--ld-dark);
+  font-weight: 600;
+}
+
+.btn-ld:hover, .btn-ld:focus {
+  background: #e8930a;
+  border-color: #e8930a;
+  color: var(--ld-dark);
+}
+
+.btn:focus, .btn:active:focus, .form-control:focus, .form-check-input:focus, .form-select:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--ld-orange);
+}
+
+.stat {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ballot-card {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.ballot-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.ballot-row:last-child {
+  border-bottom: 0;
+}
+
+.ballot-row .form-select {
+  width: 6.5rem;
+  flex: none;
+}
+
+.ballot-row label {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.round-table td, .round-table th {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.round-table td:first-child, .round-table th:first-child {
+  text-align: left;
+}

@@ -1,0 +1,137 @@
+@page "{id:int}"
+@model LibDemsVoting.Pages.Selections.ResultsModel
+@{
+    ViewData["Title"] = "Votes & result - " + Model.Selection.Name;
+    var r = Model.Result;
+    var s = Model.Selection;
+    var turnout = Model.Electorate == 0 ? 0 : 100.0 * Model.Ballots.Count / Model.Electorate;
+    static string N(decimal d) => d == Math.Floor(d) ? d.ToString("0") : d.ToString("0.00");
+}
+<partial name="_SelectionNav" model='(Model.Selection, "Results", true)' />
+
+@if (s.IsClosed)
+{
+    <div class="alert alert-secondary">
+        <strong>Voting has closed.</strong> The last date/time to vote (@Time.Format(s.ClosesAtUtc)) has passed. This is the final result.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">
+        <strong>Voting is still open</strong> until @Time.Format(s.ClosesAtUtc).
+        The figures below are provisional and will change as more votes are cast.
+    </div>
+}
+
+<div class="row g-3 mb-4 text-center">
+    <div class="col"><div class="card card-body"><div class="stat">@Model.Electorate</div><div class="small text-muted">electorate</div></div></div>
+    <div class="col"><div class="card card-body"><div class="stat">@Model.Ballots.Count</div><div class="small text-muted">ballots cast</div></div></div>
+    <div class="col"><div class="card card-body"><div class="stat">@turnout.ToString("0.0")%</div><div class="small text-muted">turnout</div></div></div>
+    <div class="col"><div class="card card-body"><div class="stat">@N(r.Quota)</div><div class="small text-muted">quota (Droop)</div></div></div>
+</div>
+
+<h2 class="h4">Result</h2>
+@if (r.Elected.Count == 0)
+{
+    <p class="text-muted">No votes have been cast yet.</p>
+}
+else
+{
+    <div class="card border-warning mb-4">
+        <div class="card-body">
+            <div class="text-muted small text-uppercase">@(s.IsClosed ? "Elected" : "Currently leading")</div>
+            @foreach (var c in r.Elected)
+            {
+                <div class="fs-3 fw-bold">@Model.NameOf(c)</div>
+            }
+            @if (r.Elected.Any(c => Model.NameOf(c) == LibDemsVoting.Pages.Selections.EditModel.Ron))
+            {
+                <div class="mt-2">Re-open Nominations has been elected: nominations should be re-opened.</div>
+            }
+        </div>
+    </div>
+
+    <h3 class="h5">Count, round by round</h3>
+    <p class="small text-muted">
+        Single Transferable Vote, @r.Seats place(s), @r.ValidBallots valid ballot(s), Droop quota @N(r.Quota).
+        Surpluses are transferred at a fractional value (Gregory method).
+    </p>
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-bordered round-table">
+            <thead class="table-light">
+                <tr>
+                    <th>Candidate</th>
+                    @foreach (var round in r.Rounds) { <th>Round @round.Number</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Candidates)
+                {
+                    <tr>
+                        <td>@c.Name</td>
+                        @foreach (var round in r.Rounds)
+                        {
+                            var has = round.Votes.TryGetValue(c.Id, out var v);
+                            var cls = round.ElectedThisRound.Contains(c.Id) ? "table-success fw-bold" : round.ExcludedThisRound == c.Id ? "table-danger" : "";
+                            <td class="@cls">
+                                @(has ? N(v) : "")
+                                @if (round.ElectedThisRound.Contains(c.Id)) { <span class="badge text-bg-success">Elected</span> }
+                                @if (round.ExcludedThisRound == c.Id) { <span class="badge text-bg-danger">Excluded</span> }
+                            </td>
+                        }
+                    </tr>
+                }
+                <tr class="text-muted">
+                    <td>Non-transferable</td>
+                    @foreach (var round in r.Rounds) { <td>@N(round.NonTransferable)</td> }
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <ol class="small">
+        @foreach (var round in r.Rounds)
+        {
+            <li>@round.Note</li>
+        }
+    </ol>
+}
+
+<div class="d-flex justify-content-between align-items-center mt-5 mb-2">
+    <h2 class="h4 m-0">Raw votes</h2>
+    @if (Model.Ballots.Count > 0)
+    {
+        <div>
+            <a asp-page-handler="Csv" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Download CSV</a>
+            <a asp-page-handler="Blt" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Download BLT (for OpenSTV)</a>
+        </div>
+    }
+</div>
+<p class="small text-muted">
+    Ballots are anonymous: they are stored with a random reference and no link to the voter or the time they voted, and are listed here in random order.
+</p>
+@if (Model.Ballots.Count > 0)
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped">
+            <thead>
+                <tr>
+                    <th>Ballot</th>
+                    @for (var i = 1; i <= Model.Candidates.Count; i++) { <th>Pref @i</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.Ballots)
+                {
+                    var prefs = b.PreferenceIds;
+                    <tr>
+                        <td class="font-monospace">@LibDemsVoting.Pages.Selections.ResultsModel.Short(b)</td>
+                        @for (var i = 0; i < Model.Candidates.Count; i++)
+                        {
+                            <td>@(i < prefs.Count ? Model.NameOf(prefs[i]) : "")</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

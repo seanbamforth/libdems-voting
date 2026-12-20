@@ -1,0 +1,63 @@
+@page
+@model LibDemsVoting.Pages.Admin.SettingsModel
+@{
+    ViewData["Title"] = "Settings";
+}
+<h1 class="h3 mb-3">Settings</h1>
+<form method="post" style="max-width:40rem">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <h2 class="h5 mt-3">Website</h2>
+    <div class="mb-3">
+        <label asp-for="Input.SiteRootUrl" class="form-label">Website root URL</label>
+        <input asp-for="Input.SiteRootUrl" class="form-control" placeholder="https://vote.example.org" />
+        <div class="form-text">Used to build the voting links in emails, e.g. <code>{root}/vote/abc123</code>. Must be reachable by voters.</div>
+        <span asp-validation-for="Input.SiteRootUrl" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Input.TimeZoneId" class="form-label">Time zone</label>
+        <input asp-for="Input.TimeZoneId" class="form-control" />
+        <div class="form-text">Closing times are entered and displayed in this zone.</div>
+        <span asp-validation-for="Input.TimeZoneId" class="text-danger"></span>
+    </div>
+
+    <h2 class="h5 mt-4">Email</h2>
+    <p class="text-muted small">Leave the SMTP host blank to save emails as <code>.eml</code> files in <code>App_Data/outbox</code> instead of sending them (useful for testing).</p>
+    <div class="row">
+        <div class="col-8 mb-3">
+            <label asp-for="Input.SmtpHost" class="form-label">SMTP host</label>
+            <input asp-for="Input.SmtpHost" class="form-control" placeholder="smtp.example.org" />
+        </div>
+        <div class="col-4 mb-3">
+            <label asp-for="Input.SmtpPort" class="form-label">Port</label>
+            <input asp-for="Input.SmtpPort" class="form-control" />
+        </div>
+    </div>
+    <div class="form-check mb-3">
+        <input asp-for="Input.SmtpUseStartTls" class="form-check-input" />
+        <label asp-for="Input.SmtpUseStartTls" class="form-check-label">Use STARTTLS</label>
+    </div>
+    <div class="row">
+        <div class="col-6 mb-3">
+            <label asp-for="Input.SmtpUsername" class="form-label">SMTP username</label>
+            <input asp-for="Input.SmtpUsername" class="form-control" autocomplete="off" />
+        </div>
+        <div class="col-6 mb-3">
+            <label asp-for="Input.SmtpPassword" class="form-label">SMTP password</label>
+            <input asp-for="Input.SmtpPassword" type="password" class="form-control" autocomplete="new-password"
+                   placeholder="@(Model.HasSmtpPassword ? "(unchanged)" : "")" />
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-6 mb-3">
+            <label asp-for="Input.FromAddress" class="form-label">From address</label>
+            <input asp-for="Input.FromAddress" type="email" class="form-control" placeholder="returning.officer@example.org" />
+        </div>
+        <div class="col-6 mb-3">
+            <label asp-for="Input.FromName" class="form-label">From name</label>
+            <input asp-for="Input.FromName" class="form-control" placeholder="Returning Officer" />
+        </div>
+    </div>
+
+    <button class="btn btn-ld">Save settings</button>
+</form>

@@ -1,0 +1,47 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Selections";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Candidate selections</h1>
+    <a asp-page="/Selections/Edit" class="btn btn-ld">New selection</a>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-muted">No selections yet. Create one to get started.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Selection</th><th>Returning officer</th><th>Voting closes</th><th>Status</th><th class="text-end">Turnout</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                var s = r.Selection;
+                var isRo = s.ReturningOfficerId == Model.CurrentUserId;
+                <tr>
+                    <td><a asp-page="/Selections/Details" asp-route-id="@s.Id" class="fw-semibold">@s.Name</a><br /><span class="small text-muted">@r.Candidates candidates</span></td>
+                    <td>@s.ReturningOfficer?.DisplayName @if (isRo) { <span class="badge text-bg-warning">You</span> }</td>
+                    <td>@Time.Format(s.ClosesAtUtc)</td>
+                    <td>
+                        @if (s.IsClosed) { <span class="badge text-bg-secondary">Closed</span> }
+                        else { <span class="badge text-bg-success">Open</span> }
+                    </td>
+                    <td class="text-end">@r.Voted / @r.Voters</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-page="/Selections/Details" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Manage</a>
+                        <a asp-page="/Selections/Tracking" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Email status</a>
+                        @if (isRo)
+                        {
+                            <a asp-page="/Selections/Results" asp-route-id="@s.Id" class="btn btn-sm btn-ld">Votes &amp; result</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

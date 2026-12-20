@@ -1,0 +1,70 @@
+@page "{id:int}"
+@model LibDemsVoting.Pages.Selections.EmailsModel
+@{
+    ViewData["Title"] = "Send emails - " + Model.Selection.Name;
+}
+<partial name="_SelectionNav" model='(Model.Selection, "Emails", Model.IsReturningOfficer)' />
+
+@if (string.IsNullOrEmpty(Model.SiteRootUrl))
+{
+    <div class="alert alert-warning">
+        The website root URL has not been set, so voting links cannot be built.
+        @if (User.IsInRole("Admin")) { <a asp-page="/Admin/Settings">Go to Settings</a> } else { <text>Ask an administrator to set it.</text> }
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form method="post" asp-route-id="@Model.Selection.Id">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Subject" class="form-label"></label>
+                <input asp-for="Subject" class="form-control" />
+                <span asp-validation-for="Subject" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Body" class="form-label">Message</label>
+                <textarea asp-for="Body" class="form-control font-monospace" rows="16"></textarea>
+                <span asp-validation-for="Body" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-secondary" asp-page-handler="Save">Save template</button>
+                <button class="btn btn-ld" asp-page-handler="Send" name="audience" value="new" disabled="@(Model.NotSentCount == 0 || Model.Selection.IsClosed)"
+                        data-confirm-click="Send the voting email to @Model.NotSentCount voter(s) who have not yet been emailed?">
+                    Send to @Model.NotSentCount voter(s) not yet emailed
+                </button>
+                <button class="btn btn-outline-primary" asp-page-handler="Send" name="audience" value="reminder" disabled="@(Model.NotVotedCount == 0 || Model.Selection.IsClosed)"
+                        data-confirm-click="Send a reminder to all @Model.NotVotedCount voter(s) who have not voted yet?">
+                    Send reminder to @Model.NotVotedCount voter(s) who have not voted
+                </button>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body small">
+                <h2 class="h6 text-uppercase text-muted">Placeholders</h2>
+                <dl class="mb-0">
+                    <dt><code>{Name}</code></dt><dd>The voter's name</dd>
+                    <dt><code>{Link}</code></dt><dd>Their personal voting link (required)</dd>
+                    <dt><code>{Selection}</code></dt><dd>The selection name</dd>
+                    <dt><code>{ClosesAt}</code></dt><dd>When voting closes</dd>
+                    <dt><code>{ReturningOfficer}</code></dt><dd>The returning officer's name</dd>
+                </dl>
+                <hr />
+                <p class="mb-0 text-muted">Each voter receives their own link. Sending a reminder re-sends the same link; it does not create a new one.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-confirm-click]').forEach(function (b) {
+            b.addEventListener('click', function (e) {
+                if (!confirm(b.getAttribute('data-confirm-click'))) e.preventDefault();
+            });
+        });
+    </script>
+}

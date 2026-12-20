@@ -1,0 +1,133 @@
+@page "/vote/{token}"
+@model LibDemsVoting.Pages.Vote.IndexModel
+@{
+    Layout = "_VoterLayout";
+    ViewData["Title"] = Model.Selection?.Name ?? "Vote";
+    var s = Model.Selection;
+}
+<div class="card shadow-sm ballot-card">
+    <div class="card-body p-4">
+        @switch (Model.State)
+        {
+            case LibDemsVoting.Pages.Vote.BallotState.Unknown:
+                <h1 class="h4">Link not recognised</h1>
+                <p>This voting link is not valid. Please check you have copied the whole link from your email.</p>
+                <p class="mb-0">If you still have problems, contact the returning officer.</p>
+                break;
+
+            case LibDemsVoting.Pages.Vote.BallotState.AlreadyVoted:
+                <h1 class="h4">@s!.Name</h1>
+                <p class="mb-0">Thank you, @Model.Voter!.Name. Your vote has already been recorded. You can only vote once.</p>
+                break;
+
+            case LibDemsVoting.Pages.Vote.BallotState.Closed:
+                <h1 class="h4">@s!.Name</h1>
+                <p class="mb-0">Voting closed at @Time.Format(s.ClosesAtUtc). It is no longer possible to vote.</p>
+                break;
+
+            default:
+                <h1 class="h4 mb-1">@s!.Name</h1>
+                <p class="text-muted">Voting closes @Time.Format(s.ClosesAtUtc)</p>
+                <p>Hello @Model.Voter!.Name.</p>
+                <p>
+                    Number the candidates in order of preference: <strong>1</strong> next to your first choice,
+                    <strong>2</strong> next to your second choice, and so on.
+                    You can rank as many or as few as you like. Later preferences are only used if earlier ones are elected or eliminated, so they never count against your first choice.
+                    @if (s.Seats > 1) { <span>There are @s.Seats places to fill.</span> }
+                </p>
+
+                @if (Model.Error is not null)
+                {
+                    <div class="alert alert-danger">@Model.Error</div>
+                }
+
+                <form method="post" id="ballot">
+                    @foreach (var c in Model.Candidates)
+                    {
+                        var current = Model.Ranks.GetValueOrDefault(c.Id);
+                        <div class="ballot-row">
+                            <select name="Ranks[@c.Id]" id="rank-@c.Id" class="form-select rank" aria-label="Preference for @c.Name">
+                                <option value="">&ndash;</option>
+                                @for (var i = 1; i <= Model.Candidates.Count; i++)
+                                {
+                                    <option value="@i" selected="@(current == i)">@i</option>
+                                }
+                            </select>
+                            <label for="rank-@c.Id">@c.Name</label>
+                        </div>
+                    }
+
+                    <div id="summary" class="alert alert-light border mt-3 mb-3" hidden></div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-ld btn-lg px-5">OK</button>
+                        <button type="button" id="clear" class="btn btn-outline-secondary btn-lg">Clear</button>
+                    </div>
+                    <p class="small text-muted mt-3 mb-0">Once you press OK your vote is cast and cannot be changed. Your vote is secret: it is stored separately from your name.</p>
+                </form>
+                break;
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var form = document.getElementById('ballot');
+            if (!form) return;
+            var selects = Array.prototype.slice.call(form.querySelectorAll('select.rank'));
+            var summary = document.getElementById('summary');
+
+            function label(sel) { return form.querySelector('label[for="' + sel.id + '"]').textContent; }
+
+            function refresh() {
+                var used = {};
+                selects.forEach(function (s) { if (s.value) used[s.value] = s; });
+                selects.forEach(function (s) {
+                    Array.prototype.forEach.call(s.options, function (o) {
+                        o.disabled = !!(o.value && used[o.value] && used[o.value] !== s);
+                    });
+                });
+                var ranked = selects.filter(function (s) { return s.value; })
+                    .sort(function (a, b) { return a.value - b.value; });
+                summary.hidden = ranked.length === 0;
+                summary.innerHTML = '';
+                var gap = false;
+                ranked.forEach(function (s, i) { if (+s.value !== i + 1) gap = true; });
+                var title = document.createElement('strong');
+                title.textContent = 'Your preferences:';
+                summary.appendChild(title);
+                var list = document.createElement('ol');
+                list.className = 'mb-0';
+                ranked.forEach(function (s) {
+                    var li = document.createElement('li');
+                    li.value = +s.value;
+                    li.textContent = label(s);
+                    list.appendChild(li);
+                });
+                summary.appendChild(list);
+                if (gap) {
+                    var warn = document.createElement('div');
+                    warn.className = 'text-danger mt-1';
+                    warn.textContent = 'Please number your choices 1, 2, 3 ... without gaps.';
+                    summary.appendChild(warn);
+                }
+            }
+
+            selects.forEach(function (s) { s.addEventListener('change', refresh); });
+            document.getElementById('clear').addEventListener('click', function () {
+                selects.forEach(function (s) { s.value = ''; });
+                refresh();
+            });
+            form.addEventListener('submit', function (e) {
+                if (!selects.some(function (s) { return s.value === '1'; })) {
+                    e.preventDefault();
+                    alert('Please put a 1 next to your first choice.');
+                    return;
+                }
+                form.querySelector('button[type=submit]').disabled = true;
+            });
+            refresh();
+        })();
+    </script>
+}

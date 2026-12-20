@@ -1,0 +1,26 @@
+@model (Selection Selection, string Active, bool IsReturningOfficer)
+@{
+    string Cls(string page) => page == Model.Active ? "nav-link active" : "nav-link";
+    var s = Model.Selection;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-2">
+    <div>
+        <h1 class="h3 mb-1">@s.Name</h1>
+        <div class="text-muted">
+            Returning officer: @s.ReturningOfficer?.DisplayName &middot;
+            Voting closes @Time.Format(s.ClosesAtUtc)
+            @if (s.IsClosed) { <span class="badge text-bg-secondary ms-1">Voting closed</span> }
+            else { <span class="badge text-bg-success ms-1">Voting open</span> }
+        </div>
+    </div>
+</div>
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item"><a class="@Cls("Details")" asp-page="/Selections/Details" asp-route-id="@s.Id">Voters</a></li>
+    <li class="nav-item"><a class="@Cls("Emails")" asp-page="/Selections/Emails" asp-route-id="@s.Id">Send emails</a></li>
+    <li class="nav-item"><a class="@Cls("Tracking")" asp-page="/Selections/Tracking" asp-route-id="@s.Id">Email status</a></li>
+    <li class="nav-item"><a class="@Cls("Edit")" asp-page="/Selections/Edit" asp-route-id="@s.Id">Edit</a></li>
+    @if (Model.IsReturningOfficer)
+    {
+        <li class="nav-item"><a class="@Cls("Results")" asp-page="/Selections/Results" asp-route-id="@s.Id">Votes &amp; result</a></li>
+    }
+</ul>

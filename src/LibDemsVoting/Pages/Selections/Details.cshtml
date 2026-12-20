@@ -1,0 +1,97 @@
+@page "{id:int}"
+@model LibDemsVoting.Pages.Selections.DetailsModel
+@{
+    ViewData["Title"] = Model.Selection.Name;
+    var voted = Model.Voters.Count(v => v.HasVoted);
+}
+<partial name="_SelectionNav" model='(Model.Selection, "Details", Model.IsReturningOfficer)' />
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Ballot paper</h2>
+                <ol class="mb-2">
+                    @foreach (var c in Model.Selection.Candidates)
+                    {
+                        <li>@c.Name</li>
+                    }
+                </ol>
+                <div class="small text-muted">Single Transferable Vote, @Model.Selection.Seats place(s) to fill.</div>
+            </div>
+        </div>
+        <div class="card mb-4">
+            <div class="card-body d-flex justify-content-around text-center">
+                <div><div class="stat">@Model.Voters.Count</div><div class="small text-muted">voters</div></div>
+                <div><div class="stat">@Model.Voters.Count(v => v.EmailSentAtUtc != null)</div><div class="small text-muted">emailed</div></div>
+                <div><div class="stat">@voted</div><div class="small text-muted">voted</div></div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Import voters from CSV</h2>
+                <form method="post" asp-page-handler="Import" asp-route-id="@Model.Selection.Id" enctype="multipart/form-data">
+                    <input type="file" name="file" accept=".csv,text/csv" class="form-control mb-2" />
+                    <button class="btn btn-ld btn-sm">Import</button>
+                </form>
+                <div class="form-text mt-2">
+                    Needs a header row with an <code>Email</code> column, plus <code>Name</code> (or <code>First Name</code> and <code>Last Name</code>)
+                    and optionally <code>Membership Number</code>. Duplicate emails are skipped, so you can re-import an updated list.
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Add one voter</h2>
+                <form method="post" asp-page-handler="AddVoter" asp-route-id="@Model.Selection.Id">
+                    <input asp-for="NewName" class="form-control form-control-sm mb-2" placeholder="Name" />
+                    <input asp-for="NewEmail" class="form-control form-control-sm mb-1" placeholder="Email" />
+                    <span asp-validation-for="NewEmail" class="text-danger small d-block mb-1"></span>
+                    <input asp-for="NewMembershipNumber" class="form-control form-control-sm mb-2" placeholder="Membership number (optional)" />
+                    <button class="btn btn-outline-secondary btn-sm">Add</button>
+                </form>
+            </div>
+        </div>
+
+        <form method="post" asp-page-handler="DeleteSelection" asp-route-id="@Model.Selection.Id"
+              data-confirm="Delete this selection and all its voters? This cannot be undone.">
+            <button class="btn btn-sm btn-outline-danger">Delete selection</button>
+        </form>
+    </div>
+
+    <div class="col-lg-8">
+        <h2 class="h5">Voters</h2>
+        @if (Model.Voters.Count == 0)
+        {
+            <p class="text-muted">No voters yet. Import a CSV file to add them.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Name</th><th>Email</th><th>Membership no.</th><th>Voted</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var v in Model.Voters)
+                    {
+                        <tr>
+                            <td>@v.Name</td>
+                            <td>@v.Email</td>
+                            <td>@v.MembershipNumber</td>
+                            <td>@(v.HasVoted ? "Yes" : "")</td>
+                            <td class="text-end">
+                                @if (!v.HasVoted)
+                                {
+                                    <form method="post" asp-page-handler="DeleteVoter" asp-route-id="@Model.Selection.Id" asp-route-voterId="@v.Id"
+                                          data-confirm="Remove @v.Email from the list of voters?">
+                                        <button class="btn btn-sm btn-link text-danger p-0">Remove</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

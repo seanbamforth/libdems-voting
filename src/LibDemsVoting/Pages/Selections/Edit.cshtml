@@ -1,0 +1,58 @@
+@page "{id:int?}"
+@model LibDemsVoting.Pages.Selections.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "New selection" : "Edit selection";
+}
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" style="max-width:42rem">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Input.Name" class="form-label">Selection name</label>
+        <input asp-for="Input.Name" class="form-control" placeholder="e.g. Anytown West parliamentary candidate selection" />
+        <span asp-validation-for="Input.Name" class="text-danger"></span>
+    </div>
+
+    @if (Model.CandidatesLocked)
+    {
+        <div class="alert alert-warning">Votes have been cast, so the candidates and number of places can no longer be changed.</div>
+    }
+
+    <div class="mb-3">
+        <label asp-for="Input.Candidates" class="form-label"></label>
+        <textarea asp-for="Input.Candidates" class="form-control" rows="6" disabled="@Model.CandidatesLocked"></textarea>
+        <span asp-validation-for="Input.Candidates" class="text-danger"></span>
+    </div>
+    <div class="form-check mb-3">
+        <input asp-for="Input.IncludeRon" class="form-check-input" disabled="@Model.CandidatesLocked" />
+        <label asp-for="Input.IncludeRon" class="form-check-label"></label>
+        <div class="form-text">RON is always listed last on the ballot.</div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="Input.Seats" class="form-label"></label>
+            <input asp-for="Input.Seats" class="form-control" min="1" max="50" disabled="@Model.CandidatesLocked" />
+            <span asp-validation-for="Input.Seats" class="text-danger"></span>
+        </div>
+        <div class="col-md-8 mb-3">
+            <label asp-for="Input.ClosesAtLocal" class="form-label"></label>
+            <input asp-for="Input.ClosesAtLocal" type="datetime-local" class="form-control" />
+            <div class="form-text">Time zone: @Time.Zone.Id</div>
+            <span asp-validation-for="Input.ClosesAtLocal" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <label asp-for="Input.ReturningOfficerId" class="form-label"></label>
+        <select asp-for="Input.ReturningOfficerId" asp-items="Model.Officers" class="form-select">
+            <option value="">-- choose --</option>
+        </select>
+        <div class="form-text">Only the returning officer can see the votes and the result.</div>
+        <span asp-validation-for="Input.ReturningOfficerId" class="text-danger"></span>
+    </div>
+
+    <button class="btn btn-ld">Save</button>
+    <a asp-page="@(Model.Id is null ? "/Index" : "Details")" asp-route-id="@Model.Id" class="btn btn-link">Cancel</a>
+</form>
