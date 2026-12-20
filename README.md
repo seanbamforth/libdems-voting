@@ -42,6 +42,18 @@ Login cookie keys are in `App_Data/keys`. Keep `App_Data`, any database file and
 Ballots are stored in a separate table with a random id, the selection id and the ordered preferences only; no voter reference and no timestamp.
 The voter record holds just a `HasVoted` flag. Both are written in one transaction, and ballots are listed in random order.
 
+### Known limitation: ballots can be linked to voters by someone with the database file
+
+The app's own pages and downloads do not reveal who cast which ballot, but the database file can:
+
+- SQLite gives every row in the `Ballots` table a hidden `rowid`, normally in sequence, which reveals the order in which votes were cast.
+- The `Voters` table records when each person first opened their voting link (`LinkOpenedAtUtc`).
+
+Anyone who can read the database, its `-wal` file or a backup could compare the two and make a good guess at how individuals voted, especially in a small ballot.
+
+This is not yet fixed. Until it is, restrict access to the server, `App_Data` and any backups, and do not rely on the app where ballots must stay secret from whoever runs the server.
+The main fix would be to make `Ballots` a `WITHOUT ROWID` table, so that rows are stored by random id. Traces of the voting order could still remain in the `-wal` file and in backups taken while voting is open.
+
 ## Counting
 
 `Services/StvCounter.cs`: Droop quota, fractional (Gregory) surplus transfers, exclusion of the lowest candidate with ties broken by earlier rounds and then by a deterministic lot.
@@ -52,3 +64,7 @@ With one place this is the same as the Alternative Vote.
 ```
 dotnet test
 ```
+
+## License
+
+Released under the [MIT License](LICENSE). The third-party libraries in `src/LibDemsVoting/wwwroot/lib` keep their own licenses.
